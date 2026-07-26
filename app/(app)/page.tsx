@@ -1,108 +1,216 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Plus, ExternalLink, Pencil, Send } from "lucide-react";
-import { formatDate } from "@/lib/utils";
+import { DashboardHero, type DashboardStats } from "@/components/dashboard-hero";
+import { PostCard } from "@/components/post-card";
+import { stripHtml } from "@/lib/utils";
 import type { Post, Publication } from "@/lib/supabase/types";
 
 export const dynamic = "force-dynamic";
 
+function countWords(text: string): number {
+  const trimmed = text.trim();
+  if (!trimmed) return 0;
+  return trimmed.split(/\s+/).length;
+}
+
+function computeStreak(posts: Pick<Post, "updated_at">[]): number {
+  if (posts.length === 0) return 0;
+  const days = new Set<string>();
+  for (const p of posts) {
+    if (p.updated_at) days.add(p.updated_at.slice(0, 10));
+  }
+  const today = new Date();
+  let streak = 0;
+  let started = false;
+  for (let i = 0; i < 365; i++) {
+    const d = new Date(today);
+    d.setUTCDate(today.getUTCDate() - i);
+    const key = d.toISOString().slice(0, 10);
+    if (days.has(key)) {
+      streak++;
+      started = true;
+    } else if (started) {
+      break;
+    } else if (i >= 1) {
+      break;
+    }
+  }
+  return streak;
+}
+
+function topTagsFor(posts: Post[], limit: number): { tag: string; count: number }[] {
+  const freq = new Map<string, number>();
+  for (const p of posts) {
+    for (const t of p.tags ?? []) {
+      if (!t) continue;
+      freq.set(t, (freq.get(t) ?? 0) + 1);
+    }
+  }
+  return Array.from(freq.entries())
+    .map(([tag, count]) => ({ tag, count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, limit);
+}
+
 export default async function DashboardPage() {
   const supabase = await createClient();
-  const { data: posts } = await supabase
-    .from("posts")
-    .select("*")
-    .order("updated_at", { ascending: false });
-
-  const { data: publications } = await supabase
-    .from("publications")
-    .select("post_id, platform, status");
-
-  const pubsByPost = new Map<string, Publication[]>();
-  for (const p of (publications ?? []) as Publication[]) {
-    if (!pubsByPost.has(p.post_id)) pubsByPost.set(p.post_id, []);
-    pubsByPost.get(p.post_id)!.push(p);
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    // Layout already redirects, but TS narrowing wants the guard.
+    return null;
   }
 
-  const list = (posts ?? []) as Post[];
+  // Posts authored by the current user, newest-edit first.
+  const { data: postsData } = await supabase
+    .from("posts")
+    .select("*")
+    .eq("author_id", user.id)
+    .order("updated_at", { ascending: false });
+
+  const posts = (postsData ?? []) as Post[];
+  const postIds = posts.map((p) => p.id);
+
+  // Publication rows for the user's posts only — group + count successful ones.
+  const pubCounts = new Map<string, number>();
+  if (postIds.length > 0) {
+    const { data: pubsData } = await supabase
+      .from("publications")
+      .select("post_id, platform, status")
+      .in("post_id", postIds);
+    for (const p of (pubsData ?? []) as Pick<
+      Publication,
+      "post_id" | "platform" | "status"
+    >[]) {
+      if (p.status === "published" || p.status === "sent") {
+        pubCounts.set(p.post_id, (pubCounts.get(p.post_id) ?? 0) + 1);
+      }
+    }
+  }
+
+  // Settings (just voice_updated_at for freshness).
+  const { data: settings } = await supabase
+    .from("settings")
+    .select("voice_updated_at")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  // Derived stats — same shape as /api/me/stats so DashboardHero can render.
+  const total_posts = posts.length;
+  const published_posts = posts.filter((p) => p.status === "published").length;
+  const draft_posts = posts.filter((p) => p.status === "draft").length;
+  const total_words = posts.reduce(
+    (sum, p) => sum + countWords(stripHtml(p.content_html ?? "")),
+    0
+  );
+
+  let voice_freshness_days: number | null = null;
+  if (settings?.voice_updated_at) {
+    const ms = Date.now() - new Date(settings.voice_updated_at).getTime();
+    voice_freshness_days = Math.max(0, Math.floor(ms / (1000 * 60 * 60 * 24)));
+  }
+
+  const stats: DashboardStats = {
+    total_posts,
+    published_posts,
+    draft_posts,
+    total_words,
+    streak_days: computeStreak(posts),
+    voice_freshness_days,
+    top_tags: topTagsFor(posts, 10),
+  };
+
+  const drafts = posts.filter((p) => p.status === "draft");
+  const published = posts.filter((p) => p.status === "published");
+  const hasPosts = total_posts > 0;
 
   return (
     <div className="mx-auto max-w-4xl p-8">
-      <div className="flex items-center justify-between mb-6">
+      {/* Header */}
+      <header className="mb-8 flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Posts</h1>
-          <p className="text-sm text-[var(--color-muted)] mt-1">
-            Write once. Publish to every platform.
+          <h1 className="font-serif text-3xl font-semibold leading-tight tracking-tight text-[var(--color-fg)]">
+            Your essays
+          </h1>
+          <p className="mt-1 text-sm text-[var(--color-muted)]">
+            Drafts and published pieces
           </p>
         </div>
         <Link href="/editor/new">
-          <Button>
-            <Plus className="h-4 w-4" /> New post
-          </Button>
+          <Button>New post</Button>
         </Link>
+      </header>
+
+      {/* Hero stats — show even at zero so the user sees the shape. */}
+      <div className="mb-10">
+        <DashboardHero stats={hasPosts ? stats : null} />
       </div>
 
-      {list.length === 0 ? (
-        <div className="rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-surface)] p-12 text-center">
-          <p className="text-sm text-[var(--color-muted)] mb-4">
-            No posts yet. Start your first essay.
+      {!hasPosts ? (
+        // Centered first-run empty state.
+        <div className="mx-auto mt-8 max-w-md p-12 text-center">
+          <h2 className="font-serif text-3xl font-semibold leading-tight tracking-tight text-[var(--color-fg)]">
+            Your blank page awaits.
+          </h2>
+          <p className="mt-3 text-sm text-[var(--color-muted)]">
+            Start writing. Publish to every platform from one editor.
           </p>
-          <Link href="/editor/new">
-            <Button>
-              <Plus className="h-4 w-4" /> Create post
-            </Button>
-          </Link>
+          <div className="mt-6">
+            <Link href="/editor/new">
+              <Button size="lg">Start your first essay</Button>
+            </Link>
+          </div>
+          <p className="mt-6 text-xs italic text-[var(--color-muted)]">
+            Voice fingerprinting kicks in after a few posts.
+          </p>
         </div>
       ) : (
-        <div className="flex flex-col gap-2">
-          {list.map((post) => {
-            const pubs = pubsByPost.get(post.id) ?? [];
-            return (
-              <div
-                key={post.id}
-                className="group flex items-center justify-between gap-4 rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 hover:bg-[var(--color-muted-bg)] transition-colors"
-              >
-                <Link href={`/editor/${post.id}`} className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
-                    <h2 className="font-medium truncate">{post.title || "Untitled"}</h2>
-                    <Badge tone={post.status === "published" ? "success" : "neutral"}>
-                      {post.status}
-                    </Badge>
-                  </div>
-                  <p className="text-xs text-[var(--color-muted)]">
-                    Updated {formatDate(post.updated_at)}
-                    {pubs.length > 0 && (
-                      <>
-                        {" · "}
-                        Published to {pubs.filter((p) => p.status !== "failed").length} platform
-                        {pubs.length === 1 ? "" : "s"}
-                      </>
-                    )}
-                  </p>
-                </Link>
-                <div className="flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <Link href={`/editor/${post.id}`}>
-                    <Button size="sm" variant="ghost">
-                      <Pencil className="h-3.5 w-3.5" />
-                    </Button>
-                  </Link>
-                  <Link href={`/editor/${post.id}/distribute`}>
-                    <Button size="sm" variant="ghost">
-                      <Send className="h-3.5 w-3.5" />
-                    </Button>
-                  </Link>
-                  {post.status === "published" && (
-                    <Link href={`/blog/${post.slug}`} target="_blank">
-                      <Button size="sm" variant="ghost">
-                        <ExternalLink className="h-3.5 w-3.5" />
-                      </Button>
-                    </Link>
-                  )}
-                </div>
+        <div className="flex flex-col gap-10">
+          {drafts.length > 0 && (
+            <section>
+              <h2 className="mb-3 font-serif text-xl font-semibold tracking-tight text-[var(--color-fg)]">
+                Drafts
+              </h2>
+              <div className="flex flex-col gap-3">
+                {drafts.map((post) => (
+                  <PostCard
+                    key={post.id}
+                    post={post}
+                    publicationCount={pubCounts.get(post.id) ?? 0}
+                  />
+                ))}
               </div>
-            );
-          })}
+            </section>
+          )}
+
+          <section>
+            <h2 className="mb-3 font-serif text-xl font-semibold tracking-tight text-[var(--color-fg)]">
+              Published
+            </h2>
+            {published.length > 0 ? (
+              <div className="flex flex-col gap-3">
+                {published.map((post) => (
+                  <PostCard
+                    key={post.id}
+                    post={post}
+                    publicationCount={pubCounts.get(post.id) ?? 0}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-surface)] p-8 text-center">
+                <p className="font-serif text-lg text-[var(--color-fg)]">
+                  Nothing published yet.
+                </p>
+                <p className="mt-1 text-sm text-[var(--color-muted)]">
+                  Finish a draft and ship it to your blog, Medium, Substack, or
+                  socials.
+                </p>
+              </div>
+            )}
+          </section>
         </div>
       )}
     </div>

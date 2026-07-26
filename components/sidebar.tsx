@@ -2,14 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FileText, PencilLine, Settings, ExternalLink } from "lucide-react";
+import { FileText, PencilLine, Settings, ExternalLink, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
+import { Logo } from "@/components/logo";
 
 const NAV = [
   { href: "/", label: "Posts", icon: FileText },
   { href: "/editor/new", label: "New post", icon: PencilLine },
+  { href: "/me", label: "Your voice", icon: Sparkles },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
@@ -26,8 +28,8 @@ export function Sidebar({ userEmail }: { userEmail?: string }) {
   return (
     <aside className="flex h-screen w-60 shrink-0 flex-col border-r border-[var(--color-border)] bg-[var(--color-surface)] p-4">
       <div className="px-2 pb-6">
-        <Link href="/" className="text-sm font-semibold tracking-tight">
-          Blog Publisher
+        <Link href="/" className="inline-flex items-center text-[var(--color-fg)]">
+          <Logo wordmark size={20} />
         </Link>
       </div>
       <nav className="flex flex-1 flex-col gap-0.5">

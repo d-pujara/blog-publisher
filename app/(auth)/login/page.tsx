@@ -11,14 +11,20 @@ import { use } from "react";
 export default function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string }>;
+  searchParams: Promise<{ next?: string; error?: string; got?: string }>;
 }) {
   const params = use(searchParams);
   const next = params.next ?? "/";
+  const incomingError =
+    params.error === "not_authorized"
+      ? `That email isn't allowed${params.got ? ` (you used ${params.got})` : ""}. Update ALLOWED_EMAIL in .env.local or sign in with the allowed account.`
+      : params.error
+        ? `Sign-in error: ${params.error}`
+        : null;
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(incomingError);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();

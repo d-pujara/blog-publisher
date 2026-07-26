@@ -1,6 +1,6 @@
-# Blog Publisher
+# Abovewritten
 
-> Write once. Publish everywhere.
+> Write once. Land everywhere.
 
 A self-hosted blogging platform that lets you author a single post and fan it out to **your personal blog, Medium, Substack, LinkedIn, and Instagram** — each formatted appropriately for the platform.
 

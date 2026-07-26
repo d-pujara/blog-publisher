@@ -6,8 +6,10 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import type { Settings } from "@/lib/supabase/types";
-import { CheckCircle2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import type { Settings, VoiceProfile } from "@/lib/supabase/types";
+import { CheckCircle2, Sparkles, Loader2, RefreshCw } from "lucide-react";
+import { formatDate } from "@/lib/utils";
 
 const EMPTY: Partial<Settings> = {
   medium_token: "",
@@ -25,6 +27,8 @@ export function SettingsClient({ initialSettings }: { initialSettings: Settings 
   const [s, setS] = useState<Partial<Settings>>({ ...EMPTY, ...initialSettings });
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [voiceLoading, setVoiceLoading] = useState(false);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
 
   function patch<K extends keyof Settings>(k: K, v: Settings[K] | string) {
     setS((p) => ({ ...p, [k]: v === "" ? null : v }));
@@ -42,6 +46,27 @@ export function SettingsClient({ initialSettings }: { initialSettings: Settings 
       patch("medium_user_id", json.userId);
     } else {
       alert(json.error ?? "Failed to fetch Medium user ID");
+    }
+  }
+
+  async function refreshVoiceProfile() {
+    setVoiceLoading(true);
+    setVoiceError(null);
+    try {
+      const res = await fetch("/api/ai/voice-fingerprint", { method: "POST" });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error ?? "Voice fingerprint failed");
+      }
+      setS((p) => ({
+        ...p,
+        voice_profile: json.profile,
+        voice_updated_at: json.updated_at,
+      }));
+    } catch (e) {
+      setVoiceError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setVoiceLoading(false);
     }
   }
 
@@ -84,6 +109,14 @@ export function SettingsClient({ initialSettings }: { initialSettings: Settings 
       </div>
 
       <div className="flex flex-col gap-4">
+        <VoiceProfileCard
+          profile={s.voice_profile ?? null}
+          updatedAt={s.voice_updated_at ?? null}
+          loading={voiceLoading}
+          error={voiceError}
+          onRefresh={refreshVoiceProfile}
+        />
+
         <Card>
           <CardHeader>
             <CardTitle>Your blog</CardTitle>
@@ -221,6 +254,128 @@ export function SettingsClient({ initialSettings }: { initialSettings: Settings 
           </CardContent>
         </Card>
       </div>
+    </div>
+  );
+}
+
+function VoiceProfileCard({
+  profile,
+  updatedAt,
+  loading,
+  error,
+  onRefresh,
+}: {
+  profile: VoiceProfile | null;
+  updatedAt: string | null;
+  loading: boolean;
+  error: string | null;
+  onRefresh: () => void;
+}) {
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex-1">
+            <CardTitle className="flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-[var(--color-muted)]" />
+              Voice profile
+            </CardTitle>
+            <CardDescription>
+              Your AI fingerprint. Built from your published posts. Used everywhere the AI
+              writes — Cmd+K rewrites, platform-specific captions, Substack drafts.
+            </CardDescription>
+          </div>
+          <Button variant="outline" size="sm" onClick={onRefresh} disabled={loading}>
+            {loading ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                Analyzing…
+              </>
+            ) : (
+              <>
+                <RefreshCw className="h-3.5 w-3.5" />
+                {profile ? "Refresh" : "Build profile"}
+              </>
+            )}
+          </Button>
+        </div>
+      </CardHeader>
+      <CardContent>
+        {error && (
+          <div className="mb-3 rounded-md bg-[var(--color-danger)]/5 p-3 text-xs text-[var(--color-danger)]">
+            {error}
+          </div>
+        )}
+        {!profile && !error && (
+          <div className="rounded-md border border-dashed border-[var(--color-border)] p-6 text-center">
+            <p className="text-sm text-[var(--color-muted)]">
+              No voice profile yet. Write at least one post, then click{" "}
+              <strong>Build profile</strong>.
+            </p>
+          </div>
+        )}
+        {profile && (
+          <div className="flex flex-col gap-3 text-sm">
+            <p className="leading-relaxed">{profile.summary}</p>
+            {profile.tone.length > 0 && (
+              <div>
+                <p className="text-[10px] uppercase tracking-wider text-[var(--color-muted)] mb-1.5">
+                  Tone
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {profile.tone.map((t) => (
+                    <Badge key={t} tone="neutral">
+                      {t}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            )}
+            <details className="text-xs text-[var(--color-muted)]">
+              <summary className="cursor-pointer hover:text-[var(--color-fg)]">
+                See full profile
+              </summary>
+              <div className="mt-3 flex flex-col gap-3">
+                <Section title="Sentence patterns" body={profile.sentence_patterns} />
+                <Section title="Vocabulary" body={profile.vocabulary} />
+                <Section title="Distinctive habits" items={profile.distinctive_habits} />
+                <Section title="Avoid" items={profile.do_not} />
+              </div>
+            </details>
+            {updatedAt && (
+              <p className="text-xs text-[var(--color-muted)]">
+                Last updated {formatDate(updatedAt)}
+              </p>
+            )}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function Section({
+  title,
+  body,
+  items,
+}: {
+  title: string;
+  body?: string;
+  items?: string[];
+}) {
+  return (
+    <div>
+      <p className="text-[10px] uppercase tracking-wider text-[var(--color-muted)] mb-1">
+        {title}
+      </p>
+      {body && <p className="text-xs leading-relaxed text-[var(--color-fg)]">{body}</p>}
+      {items && (
+        <ul className="text-xs leading-relaxed text-[var(--color-fg)] list-disc pl-5 space-y-0.5">
+          {items.map((i, idx) => (
+            <li key={idx}>{i}</li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

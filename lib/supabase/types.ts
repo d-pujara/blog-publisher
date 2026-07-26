@@ -31,6 +31,15 @@ export interface Publication {
   sent_at: string | null;
 }
 
+export interface VoiceProfile {
+  summary: string;
+  tone: string[];
+  sentence_patterns: string;
+  vocabulary: string;
+  distinctive_habits: string[];
+  do_not: string[];
+}
+
 export interface Settings {
   user_id: string;
   medium_token: string | null;
@@ -42,5 +51,7 @@ export interface Settings {
   instagram_user_id: string | null;
   blog_author_name: string | null;
   blog_author_bio: string | null;
+  voice_profile: VoiceProfile | null;
+  voice_updated_at: string | null;
   updated_at: string;
 }

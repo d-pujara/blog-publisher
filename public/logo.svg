@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <!-- Cascading pages semicircle (half-moon below the book) -->
+  <path d="M22 50 A 28 28 0 0 0 78 50" stroke-width="1.5" />
+  <!-- Page edge lines inside the semicircle -->
+  <path d="M28 56 A 22 22 0 0 0 72 56" stroke-width="1" opacity="0.7" />
+  <path d="M34 62 A 16 16 0 0 0 66 62" stroke-width="1" opacity="0.55" />
+  <path d="M40 68 A 10 10 0 0 0 60 68" stroke-width="1" opacity="0.4" />
+  <!-- Closed book top edge (horizontal line resting on the semicircle) -->
+  <line x1="22" y1="50" x2="78" y2="50" stroke-width="2" />
+  <!-- Paper sheet sitting on top of the book -->
+  <rect x="30" y="30" width="40" height="20" stroke-width="1.5" />
+  <!-- Diagonal pen across the paper (top-left to bottom-right) -->
+  <line x1="26" y1="26" x2="72" y2="52" stroke-width="2.5" />
+  <!-- Pen tip (filled triangle at bottom-right end) -->
+  <path d="M72 52 L 78 56 L 74 48 Z" fill="currentColor" stroke-width="1" />
+</svg>

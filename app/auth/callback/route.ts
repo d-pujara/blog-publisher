@@ -17,11 +17,14 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${origin}/login?error=auth_failed`);
   }
 
-  // Allow-list check: restrict signup to a single configured email
-  const allowed = process.env.ALLOWED_EMAIL;
-  if (allowed && data.user.email !== allowed) {
+  // Allow-list check: restrict signup to a single configured email (case-insensitive)
+  const allowed = process.env.ALLOWED_EMAIL?.trim().toLowerCase();
+  const userEmail = data.user.email?.trim().toLowerCase();
+  if (allowed && userEmail !== allowed) {
     await supabase.auth.signOut();
-    return NextResponse.redirect(`${origin}/login?error=not_authorized`);
+    return NextResponse.redirect(
+      `${origin}/login?error=not_authorized&got=${encodeURIComponent(userEmail ?? "unknown")}`
+    );
   }
 
   return NextResponse.redirect(`${origin}${next}`);

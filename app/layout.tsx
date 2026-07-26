@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Blog Publisher",
-  description: "Write once, publish everywhere",
+  title: "Abovewritten",
+  description: "Write once. Publish everywhere.",
+  icons: { icon: "/favicon.svg" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

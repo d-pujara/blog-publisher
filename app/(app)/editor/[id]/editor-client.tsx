@@ -69,7 +69,7 @@ export function EditorPageClient({ initialPost }: { initialPost: Post }) {
   const minutes = readingTime(stripHtml(post.content_html));
 
   return (
-    <div className="mx-auto max-w-3xl p-8">
+    <div className="mx-auto max-w-3xl p-8 font-serif">
       <div className="flex items-center justify-between mb-6">
         <Link href="/" className="inline-flex items-center gap-1 text-sm text-[var(--color-muted)] hover:text-[var(--color-fg)]">
           <ArrowLeft className="h-4 w-4" /> All posts
@@ -93,13 +93,13 @@ export function EditorPageClient({ initialPost }: { initialPost: Post }) {
           value={post.title}
           onChange={(e) => patch("title", e.target.value)}
           placeholder="Title"
-          className="h-auto !text-3xl font-bold border-none bg-transparent shadow-none px-0 focus-visible:ring-0 placeholder:text-[var(--color-muted)]"
+          className="h-auto !text-5xl font-bold font-serif tracking-tight leading-[1.1] border-none bg-transparent shadow-none px-0 focus-visible:ring-0 placeholder:text-[var(--color-muted)] placeholder:opacity-50"
         />
         <Input
           value={post.subtitle ?? ""}
           onChange={(e) => patch("subtitle", e.target.value || null)}
           placeholder="Subtitle (optional)"
-          className="h-auto text-lg border-none bg-transparent shadow-none px-0 focus-visible:ring-0 text-[var(--color-muted)]"
+          className="h-auto text-xl italic font-serif border-none bg-transparent shadow-none px-0 focus-visible:ring-0 text-[var(--color-muted)]"
         />
       </div>
 
@@ -107,6 +107,7 @@ export function EditorPageClient({ initialPost }: { initialPost: Post }) {
         content={post.content_html}
         onChange={(html) => patch("content_html", html)}
         placeholder="Tell your story…"
+        postId={post.id}
       />
 
       <details className="mt-10 rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4">

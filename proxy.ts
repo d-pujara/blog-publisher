@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/login", "/auth/callback", "/blog", "/api/og"];
+const PUBLIC_PATHS = ["/login", "/auth/callback", "/blog", "/api/og", "/api/dev"];
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -40,6 +40,15 @@ export async function proxy(request: NextRequest) {
 
   if (!user) {
     const url = request.nextUrl.clone();
+    // Dev auto-login: skip the magic-link flow entirely in local development.
+    if (
+      process.env.NODE_ENV !== "production" &&
+      process.env.SUPABASE_SERVICE_ROLE_KEY
+    ) {
+      url.pathname = "/api/dev/login";
+      url.searchParams.set("next", pathname);
+      return NextResponse.redirect(url);
+    }
     url.pathname = "/login";
     url.searchParams.set("next", pathname);
     return NextResponse.redirect(url);

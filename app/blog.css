@@ -1,0 +1,135 @@
+/* Editorial styles for the public /blog routes. */
+
+.editorial-prose {
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  line-height: 1.8;
+  max-width: 680px;
+  margin-left: auto;
+  margin-right: auto;
+  color: var(--color-fg);
+}
+
+.editorial-prose p {
+  margin: 1.25em 0;
+}
+
+.editorial-prose h1,
+.editorial-prose h2,
+.editorial-prose h3 {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.editorial-prose h1 {
+  font-size: 3rem;
+  margin-top: 2em;
+  margin-bottom: 0.5em;
+}
+
+.editorial-prose h2 {
+  font-size: 2rem;
+  margin-top: 1.75em;
+  margin-bottom: 0.5em;
+}
+
+.editorial-prose h3 {
+  font-size: 1.5rem;
+  margin-top: 1.5em;
+  margin-bottom: 0.5em;
+}
+
+.editorial-prose blockquote {
+  border-left: 4px solid var(--color-accent);
+  padding-left: 1.5rem;
+  font-style: italic;
+  color: var(--color-muted);
+  font-size: 1.35rem;
+  margin: 1.5em 0;
+}
+
+.editorial-prose code {
+  background: var(--color-muted-bg);
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+
+.editorial-prose pre {
+  background: var(--color-muted-bg);
+  padding: 1rem;
+  border-radius: 0.5rem;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  margin: 1.5em 0;
+}
+
+.editorial-prose pre code {
+  background: transparent;
+  padding: 0;
+}
+
+.editorial-prose figure {
+  text-align: center;
+  margin: 2em 0;
+}
+
+.editorial-prose figcaption {
+  font-style: italic;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+  margin-top: 0.5rem;
+}
+
+.editorial-prose hr {
+  border: none;
+  border-top: 1px solid var(--color-border);
+  width: 40px;
+  margin: 3rem auto;
+}
+
+.editorial-prose a {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.editorial-prose img {
+  border-radius: 0.5rem;
+  max-width: 100%;
+  height: auto;
+  margin: 2em 0;
+}
+
+.editorial-prose ul,
+.editorial-prose ol {
+  padding-left: 1.5em;
+  margin: 1.25em 0;
+}
+
+.editorial-prose ul {
+  list-style: disc;
+}
+
+.editorial-prose ol {
+  list-style: decimal;
+}
+
+.editorial-prose li {
+  margin: 0.4em 0;
+}
+
+.editorial-prose .with-drop-cap::first-letter,
+.editorial-prose p.with-drop-cap::first-letter {
+  float: left;
+  font-size: 4.5em;
+  line-height: 1;
+  margin-right: 0.5rem;
+  margin-top: 0.25rem;
+  font-family: var(--font-serif);
+  font-weight: 700;
+  color: var(--color-fg);
+}
